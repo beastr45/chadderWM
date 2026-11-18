@@ -1,4 +1,4 @@
-#!/bin/dash
+#!/bin/sh
 
 # ^c$var^ = fg color
 # ^b$var^ = bg color
@@ -16,25 +16,41 @@ cpu() {
 }
 
 pkg_updates() {
-  #updates=$({ timeout 20 doas xbps-install -un 2>/dev/null || true; } | wc -l) # void
-  updates=$({ timeout 20 checkupdates 2>/dev/null || true; } | wc -l) # arch
+  # Fedora (dnf5). Counts "name.arch  version  repo" rows; headers are skipped.
+  updates=$({ timeout 60 dnf -q check-upgrade 2>/dev/null || true; } |
+    awk 'NF == 3 && $1 ~ /\./ { n++ } END { print n + 0 }')
+  # updates=$({ timeout 20 checkupdates 2>/dev/null || true; } | wc -l) # arch
+  # updates=$({ timeout 20 doas xbps-install -un 2>/dev/null || true; } | wc -l) # void
   # updates=$({ timeout 20 aptitude search '~U' 2>/dev/null || true; } | wc -l)  # apt (ubuntu, debian etc)
 
-  if [ -z "$updates" ]; then
-    printf "  ^c$green^    Fully Updated"
+  if [ "${updates:-0}" -eq 0 ]; then
+    printf "  ^c$green^    Fully Updated"
   else
-    printf "  ^c$green^    $updates"" updates"
+    printf "  ^c$green^    $updates"" updates"
   fi
 }
 
 battery() {
-  get_capacity="$(cat /sys/class/power_supply/BAT0/capacity)"
-  printf "^c$blue^   $get_capacity"
+  # first battery the kernel exposes (BAT0 on some laptops, BAT1 on others)
+  for bat in /sys/class/power_supply/BAT*; do
+    [ -r "$bat/capacity" ] || continue
+    printf "^c$blue^   $(cat "$bat/capacity")"
+    return
+  done
 }
 
 brightness() {
   printf "^c$red^   "
-  printf "^c$red^%.0f\n" $(cat /sys/class/backlight/*/brightness)
+  # perceptual 0-100 (gamma 2.2), the same scale ~/scripts/screenlight.sh uses,
+  # so the bar and the brightness notification show the same number. The old
+  # version printed the raw sysfs value (e.g. "3" out of 65535).
+  for bl in /sys/class/backlight/*; do
+    [ -r "$bl/brightness" ] || continue
+    pct=$(awk -v r="$(cat "$bl/brightness")" -v m="$(cat "$bl/max_brightness")" \
+      'BEGIN { print int(100 * (r / m) ^ (1 / 2.2) + 0.5) }')
+    printf "^c$red^%s" "$pct"
+    return
+  done
 }
 
 mem() {

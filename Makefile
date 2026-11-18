@@ -40,10 +40,17 @@ install: all
 	mkdir -p ${DESTDIR}${MANPREFIX}/man1
 	sed "s/VERSION/${VERSION}/g" < dwm.1 > ${DESTDIR}${MANPREFIX}/man1/chadwm.1
 	chmod 644 ${DESTDIR}${MANPREFIX}/man1/chadwm.1
+	cp -f contrib/chadwm-session ${DESTDIR}${PREFIX}/bin
+	chmod 755 ${DESTDIR}${PREFIX}/bin/chadwm-session
+	mkdir -p ${DESTDIR}${XSESSIONDIR}
+	cp -f contrib/chadwm.desktop ${DESTDIR}${XSESSIONDIR}/chadwm.desktop
+	chmod 644 ${DESTDIR}${XSESSIONDIR}/chadwm.desktop
 
 uninstall:
 	rm -f ${DESTDIR}${PREFIX}/bin/chadwm\
  		${DESTDIR}${PREFIX}/bin/dwmc\
+		${DESTDIR}${PREFIX}/bin/chadwm-session\
+		${DESTDIR}${XSESSIONDIR}/chadwm.desktop\
 		${DESTDIR}${MANPREFIX}/man1/chadwm.1
 
 .PHONY: all options clean dist install uninstall)

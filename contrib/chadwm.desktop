@@ -1,5 +1,7 @@
 [Desktop Entry]
 Name=chadwm
-Comment=dynamic tiler
-Exec=chadwm
+Comment=dynamic tiling window manager
+Exec=chadwm-session
+TryExec=chadwm-session
 Type=Application
+DesktopNames=chadwm

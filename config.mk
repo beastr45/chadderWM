@@ -6,25 +6,29 @@ VERSION = 6.5
 # paths
 PREFIX = /usr/local
 MANPREFIX = ${PREFIX}/share/man
+# display managers only read /usr/share/xsessions, not /usr/local/share
+XSESSIONDIR = /usr/share/xsessions
 #KVMLIB = -lkvm
 
-X11INC = /usr/X11R6/include
-X11LIB = /usr/X11R6/lib
+# Libraries are located with pkg-config so the build works unmodified on
+# Fedora, Arch, Debian, ... (no hard-coded /usr/X11R6 or freetype2 paths).
+# Fedora build deps:
+#   sudo dnf install gcc make pkgconf-pkg-config libX11-devel libXft-devel \
+#     libXinerama-devel libXrender-devel libxcb-devel imlib2-devel \
+#     fontconfig-devel freetype-devel
+PKG_CONFIG = pkg-config
+PKGS = x11 x11-xcb xcb xcb-res xft xrender fontconfig freetype2 imlib2
 
 # Xinerama, comment if you don't want it
-XINERAMALIBS  = -lXinerama
+XINERAMAPKG   = xinerama
 XINERAMAFLAGS = -DXINERAMA
 
-# freetype
-FREETYPELIBS = -lfontconfig -lXft
-FREETYPEINC = /usr/include/freetype2
 # OpenBSD (uncomment)
-#FREETYPEINC = ${X11INC}/freetype2
 #MANPREFIX = ${PREFIX}/man
 
 # includes and libs
-INCS = -I${X11INC} -I${FREETYPEINC}
-LIBS = -L${X11LIB} -lX11 ${XINERAMALIBS} ${FREETYPELIBS} -lXrender -lImlib2 -lX11-xcb -lxcb -lxcb-res ${KVMLIB}
+INCS = `${PKG_CONFIG} --cflags ${PKGS} ${XINERAMAPKG}`
+LIBS = `${PKG_CONFIG} --libs ${PKGS} ${XINERAMAPKG}` ${KVMLIB}
 
 # flags
 CPPFLAGS = -D_DEFAULT_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700L -DVERSION=\"${VERSION}\" ${XINERAMAFLAGS} -Wno-unused-function

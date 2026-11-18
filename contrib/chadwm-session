@@ -1,0 +1,7 @@
+#!/bin/sh
+# Installed to $(PREFIX)/bin by `make install` and run by the display manager
+# (see chadwm.desktop). The real session script lives in the user's config so it
+# can be edited without reinstalling.
+run="${XDG_CONFIG_HOME:-$HOME/.config}/chadwm/scripts/run.sh"
+[ -x "$run" ] && exec "$run" "$@"
+exec chadwm # fallback: bare WM if the config is missing
