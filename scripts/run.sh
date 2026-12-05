@@ -46,7 +46,7 @@ PROBE_LOG="$HOME/.cache/chadwm-probe/login.log"
 mark() { echo "--- $(date +%s.%N | cut -c1-14) run.sh: $*" >> "$PROBE_LOG"; }
 if [ -x "$HOME/.cache/chadwm-probe/probe" ]; then
 	echo "##### login $(date)" >> "$PROBE_LOG"
-	"$HOME/.cache/chadwm-probe/probe" 45 >> "$PROBE_LOG" 2>&1 &
+	"$HOME/.cache/chadwm-probe/probe" 60 >> "$PROBE_LOG" 2>&1 &
 fi
 mark "probe started"
 
@@ -96,7 +96,11 @@ start nm-applet
 start volctl
 start unclutter
 start keepassxc
-start nextcloud
+# Nextcloud maps its tray menu (a Qt popup) at startup and holds a keyboard +
+# pointer grab until it finishes loading: ~10-13s at login, during which no
+# input reaches chadwm or anything else. -nograb is Qt's xcb option to never
+# grab the keyboard/pointer, so the popup can no longer block input.
+start nextcloud -nograb --background
 "$CHADWM_DIR/scripts/bar.sh" &
 mark "services launched"
 

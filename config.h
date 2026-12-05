@@ -24,7 +24,7 @@ static const char slopresizestyle[] = "-D -l -c 0.3,0.4,0.6,0.4"; /* do NOT defi
 static const int riodraw_borders    = 0;        /* 0 or 1, indicates whether the area drawn using slop includes the window borders */
 static const int riodraw_matchpid   = 1;        /* 0 or 1, indicates whether to match the PID of the client that was spawned with riospawn */
 static const int riodraw_spawnasync = 0;        /* 0 means that the application is only spawned after a successful selection while*/
-static const char dmenufont[]       = "JetBrainsMono Nerd Font:size=10";
+static const char dmenufont[]       = "FiraCode Nerd Font:size=10";
 static const unsigned int default_gaps = 0;
 /* appearance */
 static const unsigned int borderpx  = 3;        /* border pixel of windows */
@@ -61,7 +61,7 @@ static const int new_window_attach_on_end = 0; /*  1 means the new window will a
 #define ICONSIZE 19   /* icon size */
 #define ICONSPACING 8 /* space between icon and title */
 
-static const char *fonts[]          = {"Noto Sans:style:medium:size=15" ,"JetBrainsMono Nerd Font Mono:style:medium:size=12" };
+static const char *fonts[]          = {"Noto Sans:style:medium:size=15" ,"FiraCode Nerd Font Mono:style:medium:size=12" };
 /* static const char *fonts[]          = {"JetBrainsMono Nerd Font Mono:style:medium:size=19" }; */
 
 // theme

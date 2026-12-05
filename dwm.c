@@ -359,7 +359,10 @@ static void setviewport(void);
 static void seturgent(Client *client, int urg);
 static void show(Client *client);
 static void showhide(Client *client);
-static void showtagpreview(int tag);
+static void showtagpreview(Monitor *mon, int tag);
+static void hidetagpreview(Monitor *mon);
+static void hidetagpreviews(Monitor *except);
+static void leavenotify(XEvent *e);
 static void sigchld(int unused);
 static void spawn(const Arg *arg);
 static pid_t spawncmd(const Arg *arg);
@@ -450,6 +453,7 @@ static void (*event_handlers[LASTEvent])(XEvent *) = {
     [Expose] = expose,
     [FocusIn] = focusin,
     [KeyPress] = keypress,
+    [LeaveNotify] = leavenotify,
     [MappingNotify] = mappingnotify,
     [MapRequest] = maprequest,
     [MotionNotify] = motionnotify,
@@ -715,10 +719,7 @@ void buttonpress(XEvent *e) {
     focus(NULL);
   }
   if (ev->window == sel_mon->bar_win) {
-    if (sel_mon->preview_show) {
-      XUnmapWindow(display, sel_mon->tag_win);
-      sel_mon->preview_show = 0;
-    }
+    hidetagpreview(sel_mon);
     i = x = 0;
     do
       x += TEXTW(tags[i]);
@@ -2146,6 +2147,7 @@ void enternotify(XEvent *e) {
   Monitor *mon;
   XCrossingEvent *ev = &e->xcrossing;
 
+  hidetagpreviews(NULL);
   if ((ev->mode != NotifyNormal || ev->detail == NotifyInferior) &&
       ev->window != root)
     return;
@@ -2648,30 +2650,29 @@ void monocle(Monitor *mon) {
 void motionnotify(XEvent *e) {
   unsigned int i, x;
   static Monitor *prev_mon = NULL;
-  Monitor *mon;
+  Monitor *mon, *barmon;
   XMotionEvent *ev = &e->xmotion;
 
-  if (ev->window == sel_mon->bar_win) {
+  /* find which monitor's bar (if any) the pointer is over, and drop any
+   * preview left open on every other monitor -- otherwise moving straight
+   * from a tag button to another monitor leaves the old preview stuck */
+  for (barmon = monitors; barmon && ev->window != barmon->bar_win;
+       barmon = barmon->next)
+    ;
+  hidetagpreviews(barmon);
+
+  if (barmon) {
     i = x = 0;
     do
       x += TEXTW(tags[i]);
     while (ev->x >= x && ++i < LENGTH(tags));
-    if (i < LENGTH(tags)) {
-      if ((i + 1) != sel_mon->preview_show &&
-          !(sel_mon->tagset[sel_mon->sel_tags] & 1 << i)) {
-        sel_mon->preview_show = i + 1;
-        showtagpreview(i);
-      } else if (sel_mon->tagset[sel_mon->sel_tags] & 1 << i) {
-        sel_mon->preview_show = 0;
-        showtagpreview(0);
+    if (i < LENGTH(tags) && !(barmon->tagset[barmon->sel_tags] & 1 << i)) {
+      if ((i + 1) != barmon->preview_show) {
+        barmon->preview_show = i + 1;
+        showtagpreview(barmon, i);
       }
-    } else if (sel_mon->preview_show != 0) {
-      sel_mon->preview_show = 0;
-      showtagpreview(0);
-    }
-  } else if (sel_mon->preview_show != 0) {
-    sel_mon->preview_show = 0;
-    showtagpreview(0);
+    } else
+      hidetagpreview(barmon);
   }
 
   if (ev->window != root)
@@ -3747,21 +3748,47 @@ void showhide(Client *client) {
 }
 
 /* show or hide the hovered tag's preview thumbnail window */
-void showtagpreview(int tag) {
-  if (!sel_mon->preview_show || !tag_preview) {
-    XUnmapWindow(display, sel_mon->tag_win);
+void showtagpreview(Monitor *mon, int tag) {
+  if (!mon->preview_show || !tag_preview) {
+    XUnmapWindow(display, mon->tag_win);
     return;
   }
 
-  if (sel_mon->tagmap[tag]) {
-    XSetWindowBackgroundPixmap(display, sel_mon->tag_win, sel_mon->tagmap[tag]);
-    XCopyArea(display, sel_mon->tagmap[tag], sel_mon->tag_win, drw->gc, 0, 0,
-              sel_mon->mon_w / scalepreview, sel_mon->mon_h / scalepreview, 0,
-              0);
+  if (mon->tagmap[tag]) {
+    XSetWindowBackgroundPixmap(display, mon->tag_win, mon->tagmap[tag]);
+    XCopyArea(display, mon->tagmap[tag], mon->tag_win, drw->gc, 0, 0,
+              mon->mon_w / scalepreview, mon->mon_h / scalepreview, 0, 0);
     XSync(display, False);
-    XMapWindow(display, sel_mon->tag_win);
+    XMapWindow(display, mon->tag_win);
   } else
-    XUnmapWindow(display, sel_mon->tag_win);
+    XUnmapWindow(display, mon->tag_win);
+}
+
+/* hide a monitor's tag preview if it is showing */
+void hidetagpreview(Monitor *mon) {
+  if (!mon || !mon->preview_show)
+    return;
+  mon->preview_show = 0;
+  XUnmapWindow(display, mon->tag_win);
+}
+
+/* hide the tag preview on every monitor except `except` (may be NULL) */
+void hidetagpreviews(Monitor *except) {
+  Monitor *mon;
+
+  for (mon = monitors; mon; mon = mon->next)
+    if (mon != except)
+      hidetagpreview(mon);
+}
+
+/* pointer left a bar window: drop that monitor's tag preview */
+void leavenotify(XEvent *e) {
+  Monitor *mon;
+  XCrossingEvent *ev = &e->xcrossing;
+
+  for (mon = monitors; mon; mon = mon->next)
+    if (ev->window == mon->bar_win)
+      hidetagpreview(mon);
 }
 
 /* reap zombie child processes */
@@ -4077,7 +4104,7 @@ void updatebars(void) {
   XSetWindowAttributes wa = {.override_redirect = True,
                              .background_pixmap = ParentRelative,
                              .event_mask = ButtonPressMask | ExposureMask |
-                                           PointerMotionMask};
+                                           PointerMotionMask | LeaveWindowMask};
 
   XClassHint ch = {"dwm", "dwm"};
   for (mon = monitors; mon; mon = mon->next) {
