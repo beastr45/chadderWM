@@ -1013,7 +1013,8 @@ void configurenotify(XEvent *e) {
     screen_h = ev->height;
     if (updategeom() || dirty) {
       system("$HOME/.fehbg &");
-      drw_resize(drw, screen_w, bar_h);
+      /* the tab bar is drawn through the same buffer and may be taller */
+      drw_resize(drw, screen_w, MAX(bar_h, tab_h));
       updatebars();
       for (mon = monitors; mon; mon = mon->next) {
         for (client = mon->clients; client; client = client->next)

@@ -77,6 +77,26 @@ start() {
 	"$@" & # the job is the program itself, not a subshell, so kill reaches it
 }
 
+# like start, but restart the program if it crashes (SIGABRT, SIGBUS, SIGFPE,
+# SIGSEGV). A normal exit, an error exit or a deliberate kill is left alone.
+# The job is the supervising subshell, which passes logout's TERM on.
+start_supervised() {
+	command -v "$1" >/dev/null 2>&1 || return 0
+	(
+		child=
+		trap '[ -n "$child" ] && kill "$child" 2>/dev/null; exit 0' HUP INT TERM
+		while :; do
+			"$@" &
+			child=$!
+			wait "$child"
+			case $? in
+			134 | 135 | 136 | 139) child=; sleep 1 ;;
+			*) exit ;;
+			esac
+		done
+	) &
+}
+
 if [ -x /usr/libexec/polkit-gnome-authentication-agent-1 ]; then
 	/usr/libexec/polkit-gnome-authentication-agent-1 &
 else
@@ -88,7 +108,9 @@ fi
 start /usr/libexec/gsd-xsettings
 start dunst
 start sxhkd
-start picom --vsync # not -b: keep it a child so it is stopped at logout
+# picom can abort when the wallpaper is reset on monitor hotplug, so supervise it.
+# not -b: keep it a child so it is stopped at logout
+start_supervised picom --vsync
 start xautolock -time 5 -locker "$HOME/scripts/lockscreen"
 start "$HOME/scripts/lowbatteryremind.sh"
 start caffeine

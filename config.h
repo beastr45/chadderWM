@@ -27,7 +27,7 @@ static const int riodraw_spawnasync = 0;        /* 0 means that the application 
 static const char dmenufont[]       = "FiraCode Nerd Font:size=10";
 static const unsigned int default_gaps = 0;
 /* appearance */
-static const unsigned int borderpx  = 3;        /* border pixel of windows */
+static const unsigned int borderpx  = 2;        /* border pixel of windows */
 static const unsigned int default_border = 0;   /* to switch back to default border after dynamic border resizing via keybinds */
 static const unsigned int snap      = 32;       /* snap pixel */
 static const unsigned int gappih    = default_gaps;       /* horiz inner gap between windows */
@@ -50,7 +50,7 @@ static const char activatewindow_switchertrust[] = "rofi";      /* WM_CLASS/WM_I
 /* static const int horizpadbar        = 5; */
 /* static const int vertpadbar         = 11; */
 static const int horizpadbar        = 0;
-static const int vertpadbar         = 3;
+static const int vertpadbar         = 0;
 static const int vertpadtab         = 35;
 static const int horizpadtabi       = 15;
 static const int horizpadtabo       = 15;
@@ -61,7 +61,7 @@ static const int new_window_attach_on_end = 0; /*  1 means the new window will a
 #define ICONSIZE 19   /* icon size */
 #define ICONSPACING 8 /* space between icon and title */
 
-static const char *fonts[]          = {"Noto Sans:style:medium:size=15" ,"FiraCode Nerd Font Mono:style:medium:size=12" };
+static const char *fonts[]          = {"Noto Sans:style:medium:size=13" ,"FiraCode Nerd Font Propo:style:medium:size=13" };
 /* static const char *fonts[]          = {"JetBrainsMono Nerd Font Mono:style:medium:size=19" }; */
 
 // theme
